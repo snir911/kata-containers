@@ -588,10 +588,10 @@ func (s *Sandbox) createCgroups() error {
 		// CPUSet.
 		// For the sandbox cgroups we create and manage, rename the base of the cgroup path to
 		// include "kata_"
-		cgroupPath, err = cgroups.RenameCgroupPath(cgroupPath)
-		if err != nil {
-			return err
-		}
+		//cgroupPath, err = cgroups.RenameCgroupPath(cgroupPath)
+		//if err != nil {
+		//	return err
+		//}
 
 		if spec.Linux.Resources != nil {
 			resources.Devices = spec.Linux.Resources.Devices
@@ -657,6 +657,7 @@ func (s *Sandbox) createCgroups() error {
 
 	// Now that the sandbox cgroup is created, we can set the state cgroup root paths.
 	s.state.SandboxCgroupPath = s.sandboxCgroup.Path()
+	s.Logger().WithField("SandboxCgroupPath", s.sandboxCgroup.Path()).Error("returned path")
 	s.state.OverheadCgroupPath = ""
 
 	if s.config.SandboxCgroupOnly {

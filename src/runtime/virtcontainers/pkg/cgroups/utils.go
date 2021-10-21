@@ -75,6 +75,26 @@ func IsSystemdCgroup(cgroupPath string) bool {
 	return false
 }
 
+func getSliceName(cgroupPath string) string {
+
+	parts := strings.Split(cgroupPath, ":")
+	if len(parts) == 3 && strings.HasSuffix(parts[0], ".slice") {
+		return parts[0]
+	}
+
+	return ""
+}
+
+func getUnitName(cgroupPath string) string {
+
+	parts := strings.Split(cgroupPath, ":")
+	if len(parts) == 3 && strings.HasSuffix(parts[0], ".slice") {
+		return fmt.Sprintf("%s-%s.scope", parts[1], parts[2])
+	}
+
+	return ""
+}
+
 func DeviceToCgroupDeviceRule(device string) (*devices.Rule, error) {
 	var st unix.Stat_t
 	deviceRule := devices.Rule{

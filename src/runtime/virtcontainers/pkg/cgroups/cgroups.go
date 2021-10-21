@@ -116,14 +116,29 @@ func sandboxDevices() []specs.LinuxDeviceCgroup {
 
 func NewCgroup(path string, resources *specs.LinuxResources) (*Cgroup, error) {
 	var err error
+	logrus.WithField("path:", path).Error("NewCgroup start")
+	defer logrus.WithField("path:", path).Error("NewCgroup end")
 
 	cgroupPath, err := ValidCgroupPath(path, IsSystemdCgroup(path))
 	if err != nil {
 		return nil, err
 	}
 
-	cgroup, err := cgroups.New(cgroups.V1, cgroups.StaticPath(cgroupPath), resources)
+	//cgroup, err := cgroups.New(cgroups.V1, cgroups.StaticPath(cgroupPath), resources)
+	//cgroup, err := cgroups.New(cgroups.Systemd, cgroups.Slice("system.slice", "kata-test"), resources)
+	//cgroup, err := cgroups.New(cgroups.Systemd, cgroups.StaticPath(cgroupPath), resources)
+	cgroup, err := cgroups.New(cgroups.Systemd, cgroups.Slice(getSliceName(path), getUnitName(path)), resources)
+	// will be resulted in systemd.slice/unit
+	//
+	// From runc:
+	// systemd represents slice hierarchy using `-`, so we need to follow suit when
+	// generating the path of slice. Essentially, test-a-b.slice becomes
+	// /test.slice/test-a.slice/test-a-b.slice.
+
+	logrus.WithField("getSliceName", getSliceName(path)).WithField("getUnitName:", getUnitName(path)).Error("#####")
 	if err != nil {
+		logrus.WithError(err).Error("FAILED")
+		// time.Sleep(30 * time.Second)
 		return nil, err
 	}
 
@@ -143,7 +158,9 @@ func NewSandboxCgroup(path string, resources *specs.LinuxResources) (*Cgroup, er
 }
 
 func Load(path string) (*Cgroup, error) {
-	cgroup, err := cgroups.Load(cgroups.V1, cgroups.StaticPath(path))
+	//cgroup, err := cgroups.Load(cgroups.V1, cgroups.StaticPath(path))
+	logrus.WithField("path:", path).Error("Load start")
+	cgroup, err := cgroups.Load(cgroups.Systemd, cgroups.Slice(getSliceName(path), getUnitName(path)))
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +196,9 @@ func (c *Cgroup) Update(resources *specs.LinuxResources) error {
 }
 
 func (c *Cgroup) MoveTo(path string) error {
-	newCgroup, err := cgroups.Load(cgroups.V1, cgroups.StaticPath(path))
+	//newCgroup, err := cgroups.Load(cgroups.V1, cgroups.StaticPath(path))
+	logrus.WithField("path:", path).Error("MoveTo")
+	newCgroup, err := cgroups.Load(cgroups.Systemd, cgroups.Slice(getSliceName(path), getUnitName(path)))
 	if err != nil {
 		return err
 	}
