@@ -118,7 +118,7 @@ func (s *SystemdController) Create(path string, _ *specs.LinuxResources) error {
 	}
 
 	ch := make(chan string)
-	_, err = conn.StartTransientUnit(name, "replace", properties, ch)
+	_, err = conn.StartTransientUnit(name, "replace", properties, ch) // here it used to fail
 	if err != nil {
 		return err
 	}
@@ -151,5 +151,6 @@ func newProperty(name string, units interface{}) systemdDbus.Property {
 
 func splitName(path string) (slice string, unit string) {
 	slice, unit = filepath.Split(path)
-	return strings.TrimSuffix(slice, "/"), unit
+	_, lastSlice := filepath.Split(strings.TrimSuffix(slice, "/")) // that's probably not the right way to fix this
+	return strings.TrimSuffix(lastSlice, "/"), unit
 }

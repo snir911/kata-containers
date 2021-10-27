@@ -116,14 +116,27 @@ func sandboxDevices() []specs.LinuxDeviceCgroup {
 
 func NewCgroup(path string, resources *specs.LinuxResources) (*Cgroup, error) {
 	var err error
+	logrus.WithField("path:", path).Error("NewCgroup start")
+	defer logrus.WithField("path:", path).Error("NewCgroup end")
 
 	cgroupPath, err := ValidCgroupPath(path, IsSystemdCgroup(path))
 	if err != nil {
 		return nil, err
 	}
 
-	cgroup, err := cgroups.New(cgroups.V1, cgroups.StaticPath(cgroupPath), resources)
+	// From runc:
+	// systemd represents slice hierarchy using `-`, so we need to follow suit when
+	// generating the path of slice. Essentially, test-a-b.slice becomes
+	// /test.slice/test-a.slice/test-a-b.slice.
+	expandedSlicePath, _ := expandSlice(getSliceName(path))
+	cgroup, err := cgroups.New(cgroups.Systemd, cgroups.Slice(expandedSlicePath, getUnitName(path)), resources)
+
+	logrus.WithField("path", path).Error("#####")
+	logrus.WithField("getUnitName:", getUnitName(path)).Error("#####")
+	logrus.WithField("expandedSlicePath:", expandedSlicePath).Error("#####")
+	logrus.WithField("getSliceName", getSliceName(path)).Error("#####")
 	if err != nil {
+		logrus.WithError(err).Error("FAILED HERE")
 		return nil, err
 	}
 
@@ -143,7 +156,9 @@ func NewSandboxCgroup(path string, resources *specs.LinuxResources) (*Cgroup, er
 }
 
 func Load(path string) (*Cgroup, error) {
-	cgroup, err := cgroups.Load(cgroups.V1, cgroups.StaticPath(path))
+	//cgroup, err := cgroups.Load(cgroups.V1, cgroups.StaticPath(path))
+	logrus.WithField("path:", path).Error("Load start")
+	cgroup, err := cgroups.Load(cgroups.Systemd, cgroups.Slice(getSliceName(path), getUnitName(path))) // should be fixed?
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +194,9 @@ func (c *Cgroup) Update(resources *specs.LinuxResources) error {
 }
 
 func (c *Cgroup) MoveTo(path string) error {
-	newCgroup, err := cgroups.Load(cgroups.V1, cgroups.StaticPath(path))
+	//newCgroup, err := cgroups.Load(cgroups.V1, cgroups.StaticPath(path))
+	logrus.WithField("path:", path).Error("Load start")
+	newCgroup, err := cgroups.Load(cgroups.Systemd, cgroups.Slice(getSliceName(path), getUnitName(path))) // should be fixed?
 	if err != nil {
 		return err
 	}
