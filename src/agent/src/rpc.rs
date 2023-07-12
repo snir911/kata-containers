@@ -372,51 +372,68 @@ impl AgentService {
     ) -> Result<()> {
         let cid = req.container_id.clone();
 
+         info!(sl!(), "1");
         if req.timeout == 0 {
             let s = Arc::clone(&self.sandbox);
             let mut sandbox = s.lock().await;
 
             sandbox.bind_watcher.remove_container(&cid).await;
+            info!(sl!(), "2");
 
             sandbox
                 .get_container(&cid)
                 .ok_or_else(|| anyhow!("Invalid container id"))?
                 .destroy()
                 .await?;
+                info!(sl!(), "3");
 
             remove_container_resources(&mut sandbox, &cid)?;
+            info!(sl!(), "4");
 
             return Ok(());
         }
 
+        info!(sl!(), "6");
         // timeout != 0
         let s = self.sandbox.clone();
         let cid2 = cid.clone();
         let (tx, rx) = tokio::sync::oneshot::channel::<i32>();
 
         let handle = tokio::spawn(async move {
+        info!(sl!(), "7");
             let mut sandbox = s.lock().await;
             if let Some(ctr) = sandbox.get_container(&cid2) {
+        info!(sl!(), "8");
                 ctr.destroy().await.unwrap();
+        info!(sl!(), "9");
                 sandbox.bind_watcher.remove_container(&cid2).await;
+        info!(sl!(), "10");
                 tx.send(1).unwrap();
+        info!(sl!(), "11");
             };
         });
 
+        info!(sl!(), "12");
         if tokio::time::timeout(Duration::from_secs(req.timeout.into()), rx)
             .await
             .is_err()
         {
+        info!(sl!(), "13");
             return Err(anyhow!(nix::Error::ETIME));
         }
 
+        info!(sl!(), "14");
         if handle.await.is_err() {
             return Err(anyhow!(nix::Error::UnknownErrno));
         }
 
+        info!(sl!(), "15");
         let s = self.sandbox.clone();
+        info!(sl!(), "16");
         let mut sandbox = s.lock().await;
+        info!(sl!(), "17");
         remove_container_resources(&mut sandbox, &cid)?;
+        info!(sl!(), "18");
 
         Ok(())
     }
