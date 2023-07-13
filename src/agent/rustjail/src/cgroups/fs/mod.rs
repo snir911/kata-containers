@@ -183,7 +183,9 @@ impl CgroupManager for Manager {
     }
 
     fn destroy(&mut self) -> Result<()> {
+        info!(sl!(), "&&&&& destory 1");
         let _ = self.cgroup.delete();
+        info!(sl!(), "&&&&& destory 2");
         Ok(())
     }
 

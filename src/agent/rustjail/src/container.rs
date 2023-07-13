@@ -1100,10 +1100,14 @@ impl BaseContainer for LinuxContainer {
     }
 
     async fn destroy(&mut self) -> Result<()> {
+        info!(self.logger, "#### destroy");
         let spec = self.config.spec.as_ref().unwrap();
+        info!(self.logger, "#### 1");
         let st = self.oci_state()?;
+        info!(self.logger, "#### 2");
 
         for pid in self.processes.keys() {
+            info!(self.logger, "#### 3");
             match signal::kill(Pid::from_raw(*pid), Some(Signal::SIGKILL)) {
                 Err(Errno::ESRCH) => {
                     info!(
@@ -1114,8 +1118,14 @@ impl BaseContainer for LinuxContainer {
                     );
                     continue;
                 }
-                Err(err) => return Err(anyhow!(err)),
-                Ok(_) => continue,
+                Err(err) => {
+                    info!(self.logger, "#### 4");
+                    return Err(anyhow!(err));
+                }
+                Ok(_) => {
+                    info!(self.logger, "#### 5");
+                    continue;
+                }
             }
         }
 
@@ -1123,32 +1133,40 @@ impl BaseContainer for LinuxContainer {
         // * should be executed after the container is deleted but before the delete operation returns
         // * the executable file is in agent namespace
         // * should also be executed in agent namespace.
+        info!(self.logger, "#### 6");
         if let Some(hooks) = spec.hooks.as_ref() {
             info!(self.logger, "guest Poststop hook");
             let mut hook_states = HookStates::new();
             hook_states.execute_hooks(&hooks.poststop, Some(st))?;
         }
 
+        info!(self.logger, "#### 7");
         self.status.transition(ContainerState::Stopped);
+        info!(self.logger, "#### 8");
         mount::umount2(
             spec.root.as_ref().unwrap().path.as_str(),
             MntFlags::MNT_DETACH,
         )?;
+        info!(self.logger, "#### 9");
         fs::remove_dir_all(&self.root)?;
 
+        info!(self.logger, "#### 10");
         let cgm = self.cgroup_manager.as_mut();
         // Kill all of the processes created in this container to prevent
         // the leak of some daemon process when this container shared pidns
         // with the sandbox.
         let pids = cgm.get_pids().context("get cgroup pids")?;
+        info!(self.logger, "#### 11");
         for i in pids {
             if let Err(e) = signal::kill(Pid::from_raw(i), Signal::SIGKILL) {
                 warn!(self.logger, "kill the process {} error: {:?}", i, e);
             }
         }
+        info!(self.logger, "#### 12");
 
         cgm.destroy().context("destroy cgroups")?;
 
+        info!(self.logger, "#### 13");
         Ok(())
     }
 
